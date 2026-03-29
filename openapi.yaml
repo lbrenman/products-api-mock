@@ -1,0 +1,414 @@
+openapi: 3.0.0
+
+info:
+  title: Products API
+  version: 1.0.0
+  description: |
+    A production-ready RESTful API for managing products. Secured via API key
+    passed in the `x-api-key` request header. Supports paginated listing,
+    full CRUD operations, and switchable mock/PostgreSQL data backends.
+
+servers:
+  - url: http://localhost:3000
+    description: Local development / Codespaces
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: API key for authentication. Set via the API_KEY environment variable.
+
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Wireless Noise-Cancelling Headphones
+        sku:
+          type: string
+          example: AUDIO-WNC-001
+        price:
+          type: number
+          format: float
+          example: 249.99
+        category:
+          type: string
+          example: Electronics
+        description:
+          type: string
+          nullable: true
+          example: Premium over-ear headphones with active noise cancellation.
+        stock:
+          type: integer
+          example: 142
+        imageUrl:
+          type: string
+          nullable: true
+          example: https://images.example.com/products/audio-wnc-001.jpg
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-05T09:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-05T09:00:00Z"
+
+    ProductInput:
+      type: object
+      required:
+        - name
+        - sku
+        - price
+        - category
+      properties:
+        name:
+          type: string
+          example: Wireless Noise-Cancelling Headphones
+        sku:
+          type: string
+          example: AUDIO-WNC-001
+        price:
+          type: number
+          format: float
+          minimum: 0
+          example: 249.99
+        category:
+          type: string
+          example: Electronics
+        description:
+          type: string
+          nullable: true
+          example: Premium over-ear headphones with active noise cancellation.
+        stock:
+          type: integer
+          minimum: 0
+          default: 0
+          example: 142
+        imageUrl:
+          type: string
+          nullable: true
+          example: https://images.example.com/products/audio-wnc-001.jpg
+
+    PaginationMeta:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        totalPages:
+          type: integer
+          example: 5
+        hasNext:
+          type: boolean
+          example: true
+        hasPrev:
+          type: boolean
+          example: false
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Invalid API key
+
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Validation failed
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid API key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Missing x-api-key header
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Product not found
+    ValidationFailed:
+      description: Request body failed validation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Too many requests, please try again later.
+
+security:
+  - ApiKeyAuth: []
+
+tags:
+  - name: Health
+    description: Service health check
+  - name: Products
+    description: Product management endpoints
+  - name: Docs
+    description: API documentation
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns service health status. No authentication required.
+      operationId: getHealth
+      tags: [Health]
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2025-03-29T10:00:00.000Z"
+                  version:
+                    type: string
+                    example: 1.0.0
+                  service:
+                    type: string
+                    example: products-api
+
+  /api-docs:
+    get:
+      summary: Swagger UI — interactive API documentation
+      description: Browse and test all API endpoints interactively. No authentication required.
+      operationId: getApiDocs
+      tags: [Docs]
+      security: []
+      responses:
+        '200':
+          description: Swagger UI HTML page
+
+  /products:
+    get:
+      summary: List products
+      description: Returns a paginated list of all products.
+      operationId: listProducts
+      tags: [Products]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+          description: Page number (1-based)
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+          description: Number of items per page
+      responses:
+        '200':
+          description: Paginated list of products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
+              example:
+                data:
+                  - id: 1
+                    name: Wireless Noise-Cancelling Headphones
+                    sku: AUDIO-WNC-001
+                    price: 249.99
+                    category: Electronics
+                    description: Premium over-ear headphones with active noise cancellation.
+                    stock: 142
+                    imageUrl: https://images.example.com/products/audio-wnc-001.jpg
+                    created_at: "2024-01-05T09:00:00Z"
+                    updated_at: "2024-01-05T09:00:00Z"
+                pagination:
+                  total: 8
+                  page: 1
+                  limit: 10
+                  totalPages: 1
+                  hasNext: false
+                  hasPrev: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    post:
+      summary: Create a product
+      description: Creates a new product record.
+      operationId: createProduct
+      tags: [Products]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+            example:
+              name: Portable Bluetooth Speaker
+              sku: AUDIO-BT-009
+              price: 89.99
+              category: Electronics
+              description: Waterproof speaker with 12-hour battery life.
+              stock: 75
+              imageUrl: https://images.example.com/products/audio-bt-009.jpg
+      responses:
+        '201':
+          description: Product created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /products/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Product ID
+        example: 1
+
+    get:
+      summary: Get a product by ID
+      description: Returns a single product by its ID.
+      operationId: getProduct
+      tags: [Products]
+      responses:
+        '200':
+          description: Product found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    put:
+      summary: Update a product
+      description: Replaces all fields of an existing product.
+      operationId: updateProduct
+      tags: [Products]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+            example:
+              name: Wireless Noise-Cancelling Headphones Pro
+              sku: AUDIO-WNC-001
+              price: 279.99
+              category: Electronics
+              description: Updated model with improved noise cancellation.
+              stock: 98
+              imageUrl: https://images.example.com/products/audio-wnc-001-pro.jpg
+      responses:
+        '200':
+          description: Product updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    delete:
+      summary: Delete a product
+      description: Permanently deletes a product by its ID.
+      operationId: deleteProduct
+      tags: [Products]
+      responses:
+        '200':
+          description: Product deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'

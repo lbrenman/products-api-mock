@@ -5,12 +5,13 @@ const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 
 const healthRouter = require('./routes/health');
+const apiDocsRouter = require('./routes/apidocs');
 const productsRouter = require('./routes/products');
 const auth = require('./middleware/auth');
 
 const app = express();
 
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: false })); // CSP disabled so Swagger UI loads correctly
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -28,7 +29,11 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
+// Unauthenticated routes
 app.use('/health', healthRouter);
+app.use('/api-docs', apiDocsRouter);
+
+// Authenticated routes
 app.use('/products', auth, productsRouter);
 
 app.use((req, res) => {

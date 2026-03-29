@@ -1,14 +1,14 @@
 {
   "name": "Products API",
   "dockerComposeFile": "../docker-compose.yml",
-  "service": "api",
-  "workspaceFolder": "/app",
+  "service": "postgres",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "forwardPorts": [3000, 5432],
   "portsAttributes": {
     "3000": { "label": "API Server", "onAutoForward": "notify" },
     "5432": { "label": "PostgreSQL", "onAutoForward": "silent" }
   },
-  "postCreateCommand": "npm install",
+  "postCreateCommand": "npm install && cp .env.example .env",
   "postStartCommand": "npm run seed",
   "customizations": {
     "vscode": {

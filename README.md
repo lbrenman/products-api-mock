@@ -2,7 +2,7 @@
 
 > A production-ready RESTful API for managing products, built with Node.js and Express.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/lbrenman/products-api-test)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/lbrenman/products-api)
 
 ---
 
@@ -27,18 +27,22 @@ The Products API provides full CRUD operations for product records including nam
 1. Click **Open in GitHub Codespaces** above
 2. Wait for the Codespace to finish setting up — this runs automatically:
    - `npm install`
-   - Copies `.env.example` → `.env`
+   - Copies `.env.example` → `.env` (defaults to `DATA_MODE=postgres`)
    - Starts the PostgreSQL container (`scripts/start-postgres.sh`)
    - Seeds the database (`npm run seed`)
-3. Edit `.env` to set your `API_KEY` and confirm `DATA_MODE=postgres`
-4. Open a terminal and run:
+3. Open a terminal and run:
+   ```bash
+   npm run seed
+   ```
+   > **Why run seed again?** The automatic seed during setup runs before the `.env` file is fully in place. Running it manually ensures your postgres database is populated with the initial product data.
+4. Start the API:
    ```bash
    npm run dev
    ```
 5. The API is available at `http://localhost:3000`
 6. Browse the interactive API docs at `http://localhost:3000/api-docs`
 
-> **On every Codespace restart**, postgres and seed run automatically via `postStartCommand`.
+> **On every Codespace restart**, postgres and seed run automatically via `postStartCommand` — no manual steps needed after the first setup.
 > If postgres seems unresponsive, run manually: `bash scripts/start-postgres.sh`
 
 ### Option B — Local with Docker

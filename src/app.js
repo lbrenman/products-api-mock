@@ -11,12 +11,12 @@ const auth = require('./middleware/auth');
 
 const app = express();
 
-// Trust the first proxy hop — required in Codespaces and other reverse-proxied
-// environments so that express-rate-limit can correctly identify client IPs
-// from the X-Forwarded-For header.
+// Required when running behind a reverse proxy (Codespaces, ngrok, load balancers).
+// Tells Express to trust the X-Forwarded-For header so express-rate-limit
+// can correctly identify client IPs without throwing ERR_ERL_UNEXPECTED_X_FORWARDED_FOR.
 app.set('trust proxy', 1);
 
-app.use(helmet({ contentSecurityPolicy: false })); // CSP disabled so Swagger UI loads correctly
+app.use(helmet({ contentSecurityPolicy: false })); // CSP off so Swagger UI assets load
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -30,6 +30,7 @@ const limiter = rateLimit({
   max: parseInt(process.env.RATE_LIMIT_MAX) || 100,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false }, // suppress proxy header warning — handled by trust proxy above
   message: { error: 'Too many requests, please try again later.' },
 });
 app.use(limiter);

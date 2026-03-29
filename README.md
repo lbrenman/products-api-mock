@@ -2,7 +2,7 @@
 
 > A production-ready RESTful API for managing products, built with Node.js and Express.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/lbrenman/products-api)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/lbrenman/products-api-mock)
 
 ---
 

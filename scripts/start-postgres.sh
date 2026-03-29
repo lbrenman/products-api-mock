@@ -8,6 +8,17 @@ DB_PASS="api_pass"
 DATA_DIR="$(pwd)/.pgdata"
 SCHEMA_FILE="$(pwd)/src/db/schema.sql"
 
+# Check Docker is available and running
+if ! docker info > /dev/null 2>&1; then
+  echo ""
+  echo "ERROR: Docker is not running or not installed."
+  echo ""
+  echo "  - Mac/Windows: Start Docker Desktop and wait for it to fully launch"
+  echo "  - Linux: run 'sudo systemctl start docker'"
+  echo ""
+  exit 1
+fi
+
 # Check if container already exists (running or stopped)
 if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
   # Container exists — start it if stopped

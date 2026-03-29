@@ -2,7 +2,7 @@
 
 > A production-ready RESTful API for managing products, built with Node.js and Express.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/lbrenman/products-api-mock)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/lbrenman/products-api)
 
 ---
 
@@ -15,7 +15,7 @@ The Products API provides full CRUD operations for product records including nam
 ## Prerequisites
 
 - Node.js 20+
-- Docker (available by default in Codespaces)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and **running** (required for local postgres via `scripts/start-postgres.sh`)
 - (Optional) External PostgreSQL — Neon, Supabase, Railway, etc.
 
 ---
@@ -47,11 +47,13 @@ The Products API provides full CRUD operations for product records including nam
 
 ### Option B — Local with Docker
 
+> **Prerequisites**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) must be installed and **running** before executing these steps. On macOS, look for the whale icon in your menu bar — if it's not there or still animating, Docker isn't ready yet.
+
 ```bash
-cp .env.example .env                  # configure your values
-bash scripts/start-postgres.sh        # start postgres container
+cp .env.example .env                  # configure your values (defaults to DATA_MODE=postgres)
+bash scripts/start-postgres.sh        # start postgres container (requires Docker Desktop running)
 npm install
-npm run seed                          # seed the database (if DATA_MODE=postgres)
+npm run seed                          # seed the database
 npm run dev
 ```
 

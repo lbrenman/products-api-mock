@@ -1,15 +1,13 @@
 {
   "name": "Products API",
-  "dockerComposeFile": "../docker-compose.yml",
-  "service": "postgres",
-  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
   "forwardPorts": [3000, 5432],
   "portsAttributes": {
     "3000": { "label": "API Server", "onAutoForward": "notify" },
     "5432": { "label": "PostgreSQL", "onAutoForward": "silent" }
   },
-  "postCreateCommand": "npm install && cp .env.example .env",
-  "postStartCommand": "npm run seed",
+  "postCreateCommand": "npm install && cp .env.example .env && docker run -d --name postgres --restart unless-stopped -e POSTGRES_DB=products_db -e POSTGRES_USER=api_user -e POSTGRES_PASSWORD=api_pass -p 5432:5432 -v $(pwd)/.pgdata:/var/lib/postgresql/data -v $(pwd)/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql postgres:16-alpine",
+  "postStartCommand": "docker start postgres 2>/dev/null || true && sleep 2 && npm run seed",
   "customizations": {
     "vscode": {
       "extensions": [

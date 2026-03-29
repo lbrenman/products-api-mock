@@ -6,8 +6,8 @@
     "3000": { "label": "API Server", "onAutoForward": "notify" },
     "5432": { "label": "PostgreSQL", "onAutoForward": "silent" }
   },
-  "postCreateCommand": "npm install && cp .env.example .env && bash scripts/start-postgres.sh",
-  "postStartCommand": "bash scripts/start-postgres.sh && sleep 2 && npm run seed",
+  "postCreateCommand": "npm install && cp .env.example .env && bash scripts/start-postgres.sh && npm run seed",
+  "postStartCommand": "bash scripts/start-postgres.sh && npm run seed",
   "customizations": {
     "vscode": {
       "extensions": [

@@ -8,14 +8,14 @@
 
 ## Overview
 
-The Products API provides full CRUD operations for product records including name, SKU, price, category, stock level, and image URL. Auth is via API key, data backend is switchable between in-memory mock and PostgreSQL, and a PostgreSQL instance is always available via Docker Compose.
+The Products API provides full CRUD operations for product records including name, SKU, price, category, stock level, and image URL. Auth is via API key, data backend is switchable between in-memory mock and PostgreSQL, and a PostgreSQL instance is always available via Docker.
 
 ---
 
 ## Prerequisites
 
 - Node.js 20+
-- Docker + Docker Compose (for local postgres)
+- Docker (available by default in Codespaces)
 - (Optional) External PostgreSQL — Neon, Supabase, Railway, etc.
 
 ---
@@ -25,27 +25,38 @@ The Products API provides full CRUD operations for product records including nam
 ### Option A — Codespaces (recommended)
 
 1. Click **Open in GitHub Codespaces** above
-2. PostgreSQL starts automatically via `.devcontainer/devcontainer.json`
-3. `cp .env.example .env` and set your `API_KEY`
-4. `npm run dev`
+2. Wait for the Codespace to finish setting up — this runs automatically:
+   - `npm install`
+   - Copies `.env.example` → `.env`
+   - Starts the PostgreSQL container (`scripts/start-postgres.sh`)
+   - Seeds the database (`npm run seed`)
+3. Edit `.env` to set your `API_KEY` and confirm `DATA_MODE=postgres`
+4. Open a terminal and run:
+   ```bash
+   npm run dev
+   ```
+5. The API is available at `http://localhost:3000`
+6. Browse the interactive API docs at `http://localhost:3000/api-docs`
 
-> The seed script runs automatically on Codespace start (`postStartCommand`). Mock data is inserted into postgres if `DATA_MODE=postgres`.
+> **On every Codespace restart**, postgres and seed run automatically via `postStartCommand`.
+> If postgres seems unresponsive, run manually: `bash scripts/start-postgres.sh`
 
-### Option B — Local with Docker Compose
+### Option B — Local with Docker
 
 ```bash
-cp .env.example .env        # configure your values
-docker-compose up --build   # starts api + postgres
-# In another terminal:
-npm run seed                 # seed the database (if DATA_MODE=postgres)
+cp .env.example .env                  # configure your values
+bash scripts/start-postgres.sh        # start postgres container
+npm install
+npm run seed                          # seed the database (if DATA_MODE=postgres)
+npm run dev
 ```
 
-### Option C — Local, native Node against external DB
+### Option C — Local with external PostgreSQL (Neon, Supabase, etc.)
 
 ```bash
-cp .env.example .env        # set DATABASE_URL and API_KEY
+cp .env.example .env                  # set DATABASE_URL and API_KEY
 npm install
-npm run seed                 # if DATA_MODE=postgres
+npm run seed                          # seed the database
 npm run dev
 ```
 
@@ -84,7 +95,7 @@ Set `API_KEY` in `.env` to your chosen key value.
 ### `none`
 All requests allowed — for development or internal use only. Do not use in production.
 
-> **Note**: `GET /health` is always unauthenticated regardless of `AUTH_MODE`.
+> **Note**: `GET /health` and `GET /api-docs` are always unauthenticated regardless of `AUTH_MODE`.
 
 ---
 
@@ -95,16 +106,7 @@ All requests allowed — for development or internal use only. Do not use in pro
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | `GET` | `/health` | None | Service health check |
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "timestamp": "2025-03-29T10:00:00.000Z",
-  "version": "1.0.0",
-  "service": "products-api"
-}
-```
+| `GET` | `/api-docs` | None | Interactive Swagger UI documentation |
 
 ### Products
 
@@ -168,48 +170,66 @@ GET /products?page=2&limit=5
 Set `DATA_MODE` in `.env`:
 
 ### `mock` (default)
-Data is loaded from `src/data/products.json` into memory at startup. No database required. Changes are in-memory only and reset on restart. Perfect for demos and local development.
+Data is loaded from `src/data/products.json` into memory at startup. No database required. Changes are in-memory only and reset on restart. Perfect for demos.
 
 ### `postgres`
-Data is persisted in PostgreSQL. Set `DATABASE_URL` to your connection string and run:
+Data is persisted in PostgreSQL. Set `DATABASE_URL` to your connection string:
 ```bash
-npm run seed        # insert seed data
+npm run seed        # insert seed data (safe to run multiple times)
 npm run seed:clear  # truncate and reseed
 ```
-
-> PostgreSQL is always available via docker-compose regardless of `DATA_MODE`.
 
 ---
 
 ## Running in Codespaces
 
-The `.devcontainer/devcontainer.json` configures Codespaces to automatically start the postgres container alongside the dev environment. Ports `3000` (API) and `5432` (PostgreSQL) are forwarded automatically.
+### Automatic setup
+The `.devcontainer/devcontainer.json` configures Codespaces to automatically:
+- Install npm dependencies
+- Copy `.env.example` to `.env`
+- Start a PostgreSQL container via `scripts/start-postgres.sh`
+- Seed the database
 
-**DATABASE_URL hostname:**
-- When the API runs **inside docker-compose** (via devcontainer): use `postgres` as the hostname
-  ```
-  DATABASE_URL=postgresql://api_user:api_pass@postgres:5432/products_db
-  ```
-- When the API runs **natively** (`npm run dev`) against the docker-compose postgres: use `localhost`
-  ```
-  DATABASE_URL=postgresql://api_user:api_pass@localhost:5432/products_db
-  ```
+On every subsequent restart, postgres is started and the seed runs again (safely, using `ON CONFLICT DO NOTHING`).
 
-**Persistence:** PostgreSQL data is stored in `.pgdata/` in the workspace root — a bind mount to the Codespace's persistent disk. Records you create survive Codespace stop/start cycles. `.pgdata/` is gitignored and never committed.
+### Starting the API
+After the Codespace is ready, open a terminal and run:
+```bash
+npm run dev
+```
+
+### DATABASE_URL in Codespaces
+Since the API runs natively (not inside a Docker container), always use `localhost`:
+```
+DATABASE_URL=postgresql://api_user:api_pass@localhost:5432/products_db
+```
+
+### Data persistence
+PostgreSQL data is stored in `.pgdata/` in the workspace root — a bind mount to the Codespace's persistent disk. Records you create survive Codespace stop/start cycles. `.pgdata/` is gitignored and never committed.
+
+### Manual postgres control
+If you need to manage postgres manually:
+```bash
+bash scripts/start-postgres.sh   # start / restart postgres
+docker stop postgres             # stop postgres
+docker logs postgres             # view postgres logs
+docker exec -it postgres psql -U api_user -d products_db  # open psql shell
+```
 
 ---
 
-## Docker
+## Docker (local full stack)
 
+To run the API and postgres together in Docker locally (requires `.env` to exist):
 ```bash
-# Start both api and postgres
-docker-compose up --build
+cp .env.example .env
+docker-compose -f docker-compose.full.yml up --build
+```
 
-# Seed the database
-docker-compose exec api npm run seed
-
-# Stop and clean up
-docker-compose down
+To run just postgres locally (and the API natively):
+```bash
+docker-compose up
+npm run dev
 ```
 
 ---

@@ -11,6 +11,11 @@ const auth = require('./middleware/auth');
 
 const app = express();
 
+// Trust the first proxy hop — required in Codespaces and other reverse-proxied
+// environments so that express-rate-limit can correctly identify client IPs
+// from the X-Forwarded-For header.
+app.set('trust proxy', 1);
+
 app.use(helmet({ contentSecurityPolicy: false })); // CSP disabled so Swagger UI loads correctly
 app.use(cors());
 app.use(express.json());
